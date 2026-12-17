@@ -15,6 +15,7 @@ import {
   Save,
   Square,
   Terminal as TerminalIcon,
+  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -468,29 +469,44 @@ function FileTree({
         const isSelected = selectedPath === node.path;
         return (
           <div key={node.path}>
-            <button
-              type="button"
-              onClick={() =>
-                node.kind === "folder" ? onToggleFolder(node.path) : onSelectFile(node.path)
-              }
-              className={cn(
-                "flex h-7 w-full items-center gap-1.5 rounded px-2 text-left text-xs transition-colors hover:bg-accent/70",
-                isSelected && node.kind === "file" && "bg-primary/15 text-primary",
-                node.kind === "folder" && "text-muted-foreground hover:text-foreground"
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  node.kind === "folder" ? onToggleFolder(node.path) : onSelectFile(node.path)
+                }
+                className={cn(
+                  "flex h-7 w-full items-center gap-1.5 rounded px-2 text-left text-xs transition-colors hover:bg-accent/70",
+                  isSelected && node.kind === "file" && "bg-primary/15 text-primary",
+                  node.kind === "folder" && "text-muted-foreground hover:text-foreground"
+                )}
+                style={{ paddingLeft: `${10 + depth * 14}px` }}
+                aria-expanded={node.kind === "folder" ? isExpanded : undefined}
+              >
+                {node.kind === "folder" ? (
+                  <>
+                    <ChevronRight className={cn("size-3 shrink-0 transition-transform", isExpanded && "rotate-90")} />
+                    {isExpanded ? <FolderOpen className="size-3.5 shrink-0 text-primary" /> : <Folder className="size-3.5 shrink-0" />}
+                  </>
+                ) : (
+                  <FileCode2 className="ml-[18px] size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <span className="truncate">{node.name}</span>
+              </button>
+              {node.kind === "file" && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void handleDeleteFile(node.path);
+                  }}
+                  className="shrink-0 p-1 rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Delete ${node.name}`}
+                >
+                  <Trash2 className="size-3" />
+                </button>
               )}
-              style={{ paddingLeft: `${10 + depth * 14}px` }}
-              aria-expanded={node.kind === "folder" ? isExpanded : undefined}
-            >
-              {node.kind === "folder" ? (
-                <>
-                  <ChevronRight className={cn("size-3 shrink-0 transition-transform", isExpanded && "rotate-90")} />
-                  {isExpanded ? <FolderOpen className="size-3.5 shrink-0 text-primary" /> : <Folder className="size-3.5 shrink-0" />}
-                </>
-              ) : (
-                <FileCode2 className="ml-[18px] size-3.5 shrink-0 text-muted-foreground" />
-              )}
-              <span className="truncate">{node.name}</span>
-            </button>
+            </div>
             {node.kind === "folder" && isExpanded && node.children && (
               <FileTree
                 nodes={node.children}
@@ -723,7 +739,7 @@ export function VSCodeEnv({
     setCreationError("");
   };
 
-  const handleCreate = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = newName.trim();
     if (
@@ -756,16 +772,21 @@ export function VSCodeEnv({
       setSelectedPath(path);
       if (projectId) {
         setDbSaveStatus("saving");
-        void projectsApi
-          .saveFile(projectId, path, "")
-          .then(() => {
-            setSaveError("");
-            setDbSaveStatus("saved");
-          })
-          .catch(() => {
-            setSaveError("Could not save new file to server.");
-            setDbSaveStatus("idle");
-          });
+        try {
+          await projectsApi.saveFile(projectId, path, "");
+          setSaveError("");
+          setDbSaveStatus("saved");
+        } catch {
+          setSaveError("Could not save new file to server.");
+          setDbSaveStatus("idle");
+          // Roll back the optimistically created file if the server rejects it.
+          setFiles((current) => current.filter((file) => file.path !== path));
+          setOpenTabs((current) => current.filter((tab) => tab !== path));
+          if (selectedPath === path) {
+            setSelectedPath("");
+            setSelectedFolder("");
+          }
+        }
       }
     }
     setCreating(null);
@@ -798,6 +819,52 @@ export function VSCodeEnv({
     }, 600);
     pendingFileSavesRef.current.set(path, timer);
   }, [projectId]);
+
+  const handleDeleteFile = async (path: string) => {
+    const fileName = path.split("/").pop() ?? path;
+    if (!window.confirm(`Delete "${fileName}"?`)) return;
+
+    const wasSelected = selectedPath === path;
+    setDbSaveStatus("saving");
+
+    if (!projectId) {
+      // Local-only workspace: remove from browser state.
+      setFiles((current) => current.filter((file) => file.path !== path));
+      setOpenTabs((current) => current.filter((tab) => tab !== path));
+      if (wasSelected) {
+        const remaining = files.filter((file) => file.path !== path);
+        const nextPath = remaining[0]?.path ?? "";
+        setSelectedPath(nextPath);
+        const separator = nextPath.lastIndexOf("/");
+        setSelectedFolder(separator === -1 ? "" : nextPath.slice(0, separator));
+      }
+      setDbSaveStatus("idle");
+      return;
+    }
+
+    try {
+      await projectsApi.deleteFile(projectId, path);
+      setSaveError("");
+      setDbSaveStatus("saved");
+      setFiles((current) => current.filter((file) => file.path !== path));
+      setOpenTabs((current) => current.filter((tab) => tab !== path));
+      if (wasSelected) {
+        const remaining = files.filter((file) => file.path !== path);
+        const nextPath = remaining[0]?.path ?? "";
+        if (nextPath) {
+          setSelectedPath(nextPath);
+          const separator = nextPath.lastIndexOf("/");
+          setSelectedFolder(separator === -1 ? "" : nextPath.slice(0, separator));
+        } else {
+          setSelectedPath("");
+          setSelectedFolder("");
+        }
+      }
+    } catch {
+      setSaveError("Could not delete file from server.");
+      setDbSaveStatus("idle");
+    }
+  };
 
   useEffect(() => {
     if (!projectId) {

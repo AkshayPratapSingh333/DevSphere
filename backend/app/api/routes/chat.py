@@ -1,6 +1,6 @@
 """Chat message endpoints for AI conversations."""
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -42,12 +42,29 @@ async def chat_root(body: ChatRequest, db: DbSession = None):
     if ":" in model:
         provider, model = model.split(":", 1)
     try:
+        # Load the project's current files from PostgreSQL so the agent can
+        # read and modify existing code instead of starting from {}.
+        existing_files: Dict[str, str] = {}
+        project_row = None
+        if body.projectId and db is not None:
+            project_row = (
+                db.query(Project).filter(Project.id == body.projectId).first()
+            )
+            if project_row:
+                existing_files = {
+                    pf.path: pf.content
+                    for pf in db.query(ProjectFile)
+                    .filter(ProjectFile.project_id == project_row.id)
+                    .all()
+                }
+
         result = await orchestrator.run(
             project_id=body.projectId or "default",
             user_id="dev-user",
             user_prompt=body.prompt,
             model=model,
             provider=provider,
+            existing_files=existing_files,
         )
         files_dict = result.get("files") or {}
         generated_files = [
@@ -58,30 +75,37 @@ async def chat_root(body: ChatRequest, db: DbSession = None):
         project_payload = None
         explanation = result.get("plan") or result.get("summary") or result.get("explanation") or "Done."
         conv_id = body.conversationId or "default"
-        if body.projectId and db is not None:
-            proj = db.query(Project).filter(Project.id == body.projectId).first()
-            if proj:
-                for gf in generated_files:
-                    existing = (
-                        db.query(ProjectFile)
-                        .filter(
-                            ProjectFile.project_id == proj.id,
-                            ProjectFile.path == gf["path"],
-                        )
-                        .first()
+        if body.projectId and db is not None and project_row is not None:
+            proj = project_row
+            # Upsert generated/modified files.
+            for gf in generated_files:
+                existing = (
+                    db.query(ProjectFile)
+                    .filter(
+                        ProjectFile.project_id == proj.id,
+                        ProjectFile.path == gf["path"],
                     )
-                    if existing:
-                        existing.content = gf["content"]
-                    else:
-                        db.add(
-                            ProjectFile(
-                                project_id=proj.id,
-                                path=gf["path"],
-                                content=gf["content"],
-                            )
+                    .first()
+                )
+                if existing:
+                    existing.content = gf["content"]
+                else:
+                    db.add(
+                        ProjectFile(
+                            project_id=proj.id,
+                            path=gf["path"],
+                            content=gf["content"],
                         )
-                if generated_files:
-                    proj.current_version = (proj.current_version or 0) + 1
+                    )
+            # Apply targeted file deletions requested by the agent.
+            deleted_paths = result.get("files_to_delete") or []
+            if deleted_paths:
+                db.query(ProjectFile).filter(
+                    ProjectFile.project_id == proj.id,
+                    ProjectFile.path.in_(deleted_paths),
+                ).delete(synchronize_session=False)
+            if generated_files or deleted_paths:
+                proj.current_version = (proj.current_version or 0) + 1
                 db.add(
                     ChatMessage(
                         project_id=proj.id,

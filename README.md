@@ -184,6 +184,7 @@ In a separate terminal from the project root:
 ```bash
 npm install
 npm run dev
+cd worker npm run dev
 ```
 
 Open `http://localhost:3000` in your browser.

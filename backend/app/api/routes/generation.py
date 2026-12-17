@@ -24,6 +24,7 @@ class GenerationRequest(BaseModel):
     provider: str | None = None
     temperature: float = 0.7
     max_tokens: int | None = None
+    existing_files: Dict[str, str] | None = None
 
 
 class GenerationResponse(BaseModel):
@@ -55,6 +56,7 @@ async def generate_code(request: GenerationRequest):
             provider=request.provider,
             temperature=request.temperature,
             max_tokens=request.max_tokens,
+            existing_files=request.existing_files,
         )
     except Exception as exc:
         raise HTTPException(
@@ -94,6 +96,7 @@ async def generate_code_stream(request: GenerationRequest):
                 provider=request.provider,
                 temperature=request.temperature,
                 max_tokens=request.max_tokens,
+                existing_files=request.existing_files,
             )
 
             # Emit completion event with full result

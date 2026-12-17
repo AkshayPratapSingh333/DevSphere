@@ -73,6 +73,28 @@ class AgentState(TypedDict, total=False):
     temperature: float
     max_tokens: Optional[int]
 
+    # ── Targeted edits ─────────────────────────────────────────────────
+    files_to_delete: Annotated[List[str], _merge_lists]  # paths to remove from the project
+
     # ── Metadata ───────────────────────────────────────────────────────
     created_at: str
     updated_at: str
+
+
+def existing_files_context(existing_files: Optional[Dict[str, str]]) -> str:
+    """Render existing project files as a concise, agent-readable context block.
+
+    Includes file contents (truncated) so agents can read and modify existing
+    code instead of treating the project as empty.
+    """
+    if not existing_files:
+        return "(none)"
+    lines: List[str] = []
+    for path, content in list(existing_files.items())[:12]:
+        snippet = content.strip()
+        if len(snippet) > 1200:
+            snippet = snippet[:1200] + "\n... [truncated]"
+        lines.append(f"{path}:\n{snippet}")
+    if len(existing_files) > 12:
+        lines.append(f"... and {len(existing_files) - 12} more files")
+    return "\n\n".join(lines)

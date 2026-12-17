@@ -26,7 +26,7 @@ Workflow:
             END
 """
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from langgraph.graph import StateGraph, END
 
@@ -181,8 +181,14 @@ class DevSphereOrchestrator:
         provider: Optional[str] = None,
         temperature: float = 0.7,
         max_tokens: Optional[int] = None,
+        existing_files: Optional[Dict[str, str]] = None,
+        files_to_delete: Optional[List[str]] = None,
     ) -> AgentState:
         """Execute the full multi-agent workflow for a user prompt.
+
+        Existing project files (path -> content) are seeded into the state so
+        agents can read and modify the current codebase instead of starting
+        from {}. `files_to_delete` marks paths the agent wants removed.
 
         Returns the final AgentState after all agents have completed.
         """
@@ -194,8 +200,9 @@ class DevSphereOrchestrator:
             "user_prompt": user_prompt,
             "model": model,
             "provider": provider,
-            "files": {},
+            "files": dict(existing_files or {}),
             "changed_files": [],
+            "files_to_delete": list(files_to_delete or []),
             "frontend_files": {},
             "backend_files": {},
             "database_files": {},

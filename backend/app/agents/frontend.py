@@ -7,6 +7,7 @@ interactions using Next.js, TypeScript, and Tailwind CSS.
 from typing import Any, Dict
 
 from app.agents.base import BaseAgent
+from app.orchestration.state import existing_files_context
 from app.services.file_parser import parse_files_from_response, ProjectFile
 
 
@@ -47,7 +48,7 @@ Generate complete, runnable frontend code that matches the architecture design."
             f"User request:\n{user_prompt}\n\n"
             f"Architecture:\n{architecture}\n\n"
             f"Plan:\n{plan}\n\n"
-            f"Existing files:\n{chr(10).join(f'{k}: ...' for k in existing_files.keys())}"
+            f"Existing files:\n{existing_files_context(existing_files)}"
         )
 
         response = await self.generate(
