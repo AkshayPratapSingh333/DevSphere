@@ -45,7 +45,7 @@ class ProjectFileBase(BaseModel):
 
 
 class ProjectFileCreate(ProjectFileBase):
-    pass
+    project_id: str
 
 
 class ProjectFileResponse(ProjectFileBase):

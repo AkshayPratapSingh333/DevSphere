@@ -26,6 +26,7 @@ interface ChatInterfaceProps {
   onMessage?: (message: string) => Promise<string>;
   onClose?: () => void;
   initialMessages?: Array<{ role: "user" | "assistant"; content: string }>;
+  storageKey?: string;
   className?: string;
   selectedModel?: string;
   onModelChange?: (modelId: string) => void;
@@ -38,6 +39,7 @@ export function ChatInterface({
   onMessage,
   onClose,
   initialMessages,
+  storageKey = "devsphere_chat_messages",
   className,
   selectedModel: controlledModel,
   onModelChange,
@@ -50,9 +52,15 @@ export function ChatInterface({
   const selectedModel = controlledModel ?? localModel;
   const setSelectedModel = onModelChange ?? setLocalModel;
   const [messages, setMessages] = useState<ChatTurn[]>(() => {
+    if (initialMessages && initialMessages.length > 0) {
+      return initialMessages.map((message) => ({
+        ...message,
+        id: nextMessageId.current++,
+      }));
+    }
     if (typeof window !== "undefined") {
       try {
-        const saved = localStorage.getItem("devsphere_chat_messages");
+        const saved = localStorage.getItem(storageKey);
         if (saved) {
           const parsed = JSON.parse(saved) as ChatTurn[];
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -64,7 +72,7 @@ export function ChatInterface({
         // ignore storage errors
       }
     }
-    const startingMessages = initialMessages ?? [
+    const startingMessages = [
       { role: "assistant" as const, content: welcomeMessage },
     ];
 
@@ -75,12 +83,41 @@ export function ChatInterface({
   });
 
   useEffect(() => {
+    if (!initialMessages) return;
+    if (initialMessages.length > 0) {
+      setMessages(
+        initialMessages.map((message) => ({
+          ...message,
+          id: nextMessageId.current++,
+        }))
+      );
+      return;
+    }
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as ChatTurn[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            nextMessageId.current = parsed.length;
+            setMessages(parsed);
+            return;
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setMessages([{ role: "assistant", content: welcomeMessage, id: nextMessageId.current++ }]);
+  }, [initialMessages, storageKey]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem("devsphere_chat_messages", JSON.stringify(messages));
+      localStorage.setItem(storageKey, JSON.stringify(messages));
     } catch {
       // ignore storage errors
     }
-  }, [messages]);
+  }, [messages, storageKey]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [copyError, setCopyError] = useState("");

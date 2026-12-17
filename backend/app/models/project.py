@@ -43,6 +43,9 @@ class Project(Base):
     versions: Mapped[List["Version"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
     )
+    chat_messages: Mapped[List["ChatMessage"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan"
+    )
 
 
 class ProjectFile(Base):
@@ -79,3 +82,20 @@ class Version(Base):
     restored_from: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     project: Mapped["Project"] = relationship(back_populates="versions")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conversation_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, index=True, default="default"
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    project: Mapped["Project"] = relationship(back_populates="chat_messages")

@@ -9,7 +9,7 @@ import type { Project, ProjectFile, Version } from "@/types/project";
  * Base URL is read from NEXT_PUBLIC_API_URL (defaults to http://localhost:8787).
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 /**
  * Gets the current Clerk session token.
@@ -113,6 +113,12 @@ export const projectsApi = {
     const data = await get<{ files?: ProjectFile[] } | ProjectFile[]>(`/api/files/${id}`);
     return Array.isArray(data) ? { files: data } : { files: data.files ?? [] };
   },
+  saveFile: (projectId: string, path: string, content: string): Promise<ProjectFile> =>
+    post<ProjectFile>("/api/files", { project_id: projectId, path, content }),
+  deleteFile: (projectId: string, path: string): Promise<void> => {
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    return request(`/api/files/${projectId}/${encodedPath}`, { method: "DELETE" }).then(() => undefined);
+  },
   update: async (id: string, body: { name?: string; model?: string }): Promise<{ project: Project }> => {
     const data = await patch<{ project?: Project } | Project>(`/api/projects/${id}`, body);
     return "project" in data && data.project ? { project: data.project } : { project: data as Project };
@@ -138,6 +144,12 @@ export const generationApi = {
  * API methods scoped to chat.
  */
 export const chatApi = {
+  history: (projectId: string) =>
+    get<{
+      projectId: string;
+      conversationId: string | null;
+      messages: Array<{ role: "user" | "assistant"; content: string; createdAt?: string | null }>;
+    }>(`/api/chat/${projectId}`),
   chat: (body: {
     projectId?: string;
     prompt: string;

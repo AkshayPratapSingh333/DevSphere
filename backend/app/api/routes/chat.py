@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DbSession
 from app.core.database import SessionLocal
-from app.models.project import Project, ProjectFile
+from app.models.project import ChatMessage, Project, ProjectFile
 from app.orchestration.graph import DevSphereOrchestrator
 
 router = APIRouter()
@@ -56,6 +56,8 @@ async def chat_root(body: ChatRequest, db: DbSession = None):
         ] if isinstance(files_dict, dict) else result.get("generated_files", [])
 
         project_payload = None
+        explanation = result.get("plan") or result.get("summary") or result.get("explanation") or "Done."
+        conv_id = body.conversationId or "default"
         if body.projectId and db is not None:
             proj = db.query(Project).filter(Project.id == body.projectId).first()
             if proj:
@@ -80,6 +82,22 @@ async def chat_root(body: ChatRequest, db: DbSession = None):
                         )
                 if generated_files:
                     proj.current_version = (proj.current_version or 0) + 1
+                db.add(
+                    ChatMessage(
+                        project_id=proj.id,
+                        conversation_id=conv_id,
+                        role="user",
+                        content=body.prompt,
+                    )
+                )
+                db.add(
+                    ChatMessage(
+                        project_id=proj.id,
+                        conversation_id=conv_id,
+                        role="assistant",
+                        content=explanation,
+                    )
+                )
                 db.commit()
                 db.refresh(proj)
                 project_payload = {
@@ -92,15 +110,43 @@ async def chat_root(body: ChatRequest, db: DbSession = None):
 
         return {
             "project": project_payload,
-            "explanation": result.get("plan") or result.get("summary") or result.get("explanation") or "Done.",
+            "explanation": explanation,
             "generatedFiles": generated_files,
-            "conversationId": body.conversationId or "default",
+            "conversationId": conv_id,
         }
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Agent orchestration error ({provider or 'default'}:{model}): {str(exc)}",
         )
+
+
+@router.get("/{project_id}")
+def get_chat_history(project_id: str, db: DbSession):
+    """Return saved chat messages for a project ordered chronologically."""
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    rows = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.project_id == project_id)
+        .order_by(ChatMessage.id.asc())
+        .all()
+    )
+    conversation_id = rows[-1].conversation_id if rows else None
+    return {
+        "projectId": project_id,
+        "conversationId": conversation_id,
+        "messages": [
+            {
+                "role": row.role,
+                "content": row.content,
+                "createdAt": row.created_at.isoformat() if row.created_at else None,
+            }
+            for row in rows
+        ],
+    }
 
 
 @router.post("/generate")

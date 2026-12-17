@@ -34,7 +34,7 @@ import { useTheme } from "@/components/theme-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { chatApi } from "@/app/lib/api";
+import { chatApi, projectsApi } from "@/app/lib/api";
 import { SandpackPreview } from "@/components/editor/sandpack-preview";
 import { getDefaultProjectFiles } from "@/lib/default-project";
 import type { Project, ProjectFile } from "@/types/project";
@@ -547,12 +547,17 @@ export function VSCodeEnv({
   const [selectedModel, setSelectedModel] = useState<string>("openrouter:google/gemma-4-31b-it:free");
   const [chatConversations, setChatConversations] = useState<Record<string, Array<{role: string; content: string}>>>({});
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [loadedChatMessages, setLoadedChatMessages] = useState<
+    Array<{ role: "user" | "assistant"; content: string }> | undefined
+  >(undefined);
   const [openTabs, setOpenTabs] = useState(firstFilePath ? [firstFilePath] : []);
   const [expandedFolders, setExpandedFolders] = useState(initialExpandedFolders);
   const [isLoaded, setIsLoaded] = useState(false);
   const [storageMessage, setStorageMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const [folderSaveStatus, setFolderSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [dbSaveStatus, setDbSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const pendingFileSavesRef = useRef<Map<string, number>>(new Map());
   const [isPlaying, setIsPlaying] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
@@ -577,6 +582,11 @@ export function VSCodeEnv({
   const isDark = resolvedTheme === "dark";
 
   useEffect(() => {
+    // When backend files are loaded for a project, PostgreSQL is the source of truth.
+    if (projectId && projectFiles && projectFiles.length > 0) {
+      setIsLoaded(true);
+      return;
+    }
     try {
       const saved = window.localStorage.getItem(workspaceStorageKey);
       if (saved) {
@@ -605,7 +615,7 @@ export function VSCodeEnv({
     } finally {
       setIsLoaded(true);
     }
-  }, [projectName, workspaceStorageKey]);
+  }, [projectId, projectFiles, projectName, workspaceStorageKey]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -744,6 +754,19 @@ export function VSCodeEnv({
       setFiles((current) => [...current, { path, content: "" }]);
       setOpenTabs((current) => [...new Set([...current, path])]);
       setSelectedPath(path);
+      if (projectId) {
+        setDbSaveStatus("saving");
+        void projectsApi
+          .saveFile(projectId, path, "")
+          .then(() => {
+            setSaveError("");
+            setDbSaveStatus("saved");
+          })
+          .catch(() => {
+            setSaveError("Could not save new file to server.");
+            setDbSaveStatus("idle");
+          });
+      }
     }
     setCreating(null);
     setNewName("");
@@ -753,6 +776,67 @@ export function VSCodeEnv({
   const updateFile = useCallback((path: string, content: string | undefined) => {
     if (content === undefined) return;
     setFiles((current) => current.map((file) => file.path === path ? { ...file, content } : file));
+    if (!projectId) return;
+
+    const existingTimer = pendingFileSavesRef.current.get(path);
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
+    }
+    setDbSaveStatus("saving");
+    const timer = window.setTimeout(() => {
+      pendingFileSavesRef.current.delete(path);
+      void projectsApi
+        .saveFile(projectId, path, content)
+        .then(() => {
+          setSaveError("");
+          setDbSaveStatus("saved");
+        })
+        .catch(() => {
+          setSaveError("Could not save file changes to server.");
+          setDbSaveStatus("idle");
+        });
+    }, 600);
+    pendingFileSavesRef.current.set(path, timer);
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId) {
+      setLoadedChatMessages([]);
+      setActiveConversationId(null);
+      return;
+    }
+
+    let cancelled = false;
+    void chatApi
+      .history(projectId)
+      .then((data) => {
+        if (cancelled) return;
+        setLoadedChatMessages(
+          data.messages.map((m) => ({ role: m.role, content: m.content }))
+        );
+        if (data.conversationId) {
+          setActiveConversationId(data.conversationId);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadedChatMessages([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
+
+  useEffect(() => {
+    const timers = pendingFileSavesRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
   }, []);
 
   const selectFile = (path: string) => {
@@ -894,13 +978,19 @@ export function VSCodeEnv({
   const showRightPanel = previewOpen || terminalOpen || chatOpen;
   const saveStatus = saveError
     ? "Save failed"
-    : !directoryHandle
-      ? "Saved in browser"
-      : folderSaveStatus === "saved"
+    : directoryHandle
+      ? folderSaveStatus === "saved"
         ? "Saved to folder"
         : folderSaveStatus === "saving"
           ? "Saving to folder"
-          : "Folder connected";
+          : "Folder connected"
+      : projectId
+        ? dbSaveStatus === "saving"
+          ? "Saving..."
+          : dbSaveStatus === "saved"
+            ? "Saved"
+            : "Synced"
+        : "Saved in browser";
 
   const runProject = () => {
     setPreviewOpen(true);
@@ -1262,6 +1352,8 @@ export function VSCodeEnv({
                         <ChatAssistant
                           onClose={() => setChatOpen(false)}
                           onMessage={handleChatSubmit}
+                          initialMessages={loadedChatMessages}
+                          storageKey={projectId ? `devsphere_chat_messages_${projectId}` : "devsphere_chat_messages"}
                           selectedModel={selectedModel}
                           onModelChange={setSelectedModel}
                         />
