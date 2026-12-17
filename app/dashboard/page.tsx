@@ -58,7 +58,8 @@ export default function DashboardPage() {
   );
   const modelsUsed = [...new Set(projects.map((project) => project.model))];
   const versionsTracked = projects.reduce(
-    (total, project) => total + project.currentVersion + 1,
+    (total, project) =>
+      total + (project.currentVersion ?? (project as unknown as { current_version?: number }).current_version ?? 0) + 1,
     0
   );
 

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DbSession
 from app.core.database import SessionLocal
-from app.models.project import Project
+from app.models.project import Project, ProjectFile
 from app.orchestration.graph import DevSphereOrchestrator
 
 router = APIRouter()
@@ -22,6 +22,85 @@ def _get_db() -> Session:
         yield db
     finally:
         db.close()
+
+
+from pydantic import BaseModel
+
+
+class ChatRequest(BaseModel):
+    projectId: Optional[str] = None
+    prompt: str
+    modelId: Optional[str] = None
+    conversationId: Optional[str] = None
+
+
+@router.post("")
+async def chat_root(body: ChatRequest, db: DbSession = None):
+    """Handle POST /api/chat from the frontend chat interface."""
+    provider = None
+    model = body.modelId or "llama3.2"
+    if ":" in model:
+        provider, model = model.split(":", 1)
+    try:
+        result = await orchestrator.run(
+            project_id=body.projectId or "default",
+            user_id="dev-user",
+            user_prompt=body.prompt,
+            model=model,
+            provider=provider,
+        )
+        files_dict = result.get("files") or {}
+        generated_files = [
+            {"path": path, "content": content}
+            for path, content in files_dict.items()
+        ] if isinstance(files_dict, dict) else result.get("generated_files", [])
+
+        project_payload = None
+        if body.projectId and db is not None:
+            proj = db.query(Project).filter(Project.id == body.projectId).first()
+            if proj:
+                for gf in generated_files:
+                    existing = (
+                        db.query(ProjectFile)
+                        .filter(
+                            ProjectFile.project_id == proj.id,
+                            ProjectFile.path == gf["path"],
+                        )
+                        .first()
+                    )
+                    if existing:
+                        existing.content = gf["content"]
+                    else:
+                        db.add(
+                            ProjectFile(
+                                project_id=proj.id,
+                                path=gf["path"],
+                                content=gf["content"],
+                            )
+                        )
+                if generated_files:
+                    proj.current_version = (proj.current_version or 0) + 1
+                db.commit()
+                db.refresh(proj)
+                project_payload = {
+                    "id": proj.id,
+                    "name": proj.name,
+                    "model": proj.model,
+                    "currentVersion": proj.current_version,
+                    "updatedAt": proj.updated_at.isoformat() if proj.updated_at else None,
+                }
+
+        return {
+            "project": project_payload,
+            "explanation": result.get("plan") or result.get("summary") or result.get("explanation") or "Done.",
+            "generatedFiles": generated_files,
+            "conversationId": body.conversationId or "default",
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Agent orchestration error ({provider or 'default'}:{model}): {str(exc)}",
+        )
 
 
 @router.post("/generate")

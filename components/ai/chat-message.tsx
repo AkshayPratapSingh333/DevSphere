@@ -17,6 +17,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { StreamingText } from "./streaming-text";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 
 interface ChatMessageProps {
   role: "user" | "assistant" | "system";
@@ -72,7 +77,14 @@ export function ChatMessage({
             ) : isStreaming ? (
               <StreamingText text={content} isStreaming />
             ) : (
-              content
+              <div className="prose prose-sm dark:prose-invert max-w-none break-words">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm, remarkMath]}
+                  rehypePlugins={[rehypeKatex]}
+                >
+                  {content}
+                </ReactMarkdown>
+              </div>
             )}
           </BubbleContent>
         </Bubble>

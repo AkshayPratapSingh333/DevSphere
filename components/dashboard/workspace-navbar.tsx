@@ -149,7 +149,9 @@ export function WorkspaceNavbar({
                         No projects yet. Create one to get started.
                       </p>
                     ) : (
-                      projects.map((project) => (
+                      projects
+                        .filter((project): project is Project => Boolean(project?.id))
+                        .map((project) => (
                         <ProjectCard
                           key={project.id}
                           project={project}

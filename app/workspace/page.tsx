@@ -51,7 +51,7 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!selectedProjectId || selectedProjectVersion === undefined) {
+    if (!selectedProjectId) {
       setProjectFiles(null);
       return;
     }
@@ -69,6 +69,7 @@ export default function DashboardPage() {
       })
       .catch((loadError: unknown) => {
         if (!cancelled) {
+          setProjectFiles([]);
           setError(getErrorMessage(loadError, "Failed to load project files"));
         }
       });
@@ -123,6 +124,7 @@ export default function DashboardPage() {
   }
 
   function handleProjectUpdate(updatedProject: Project) {
+    if (!updatedProject?.id) return;
     setProjects((current) =>
       current.map((project) =>
         project.id === updatedProject.id ? updatedProject : project

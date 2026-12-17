@@ -26,5 +26,17 @@ def list_models() -> dict:
                 "models": ["llama3.2", "codellama", "deepseek-coder"],
                 "base_url": settings.OLLAMA_BASE_URL,
             },
+            "groq": {
+                "models": ["qwen/qwen3.8-27b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+                "api_key_configured": bool(getattr(settings, "GROQ_API_KEY", "")),
+            },
+            "openrouter": {
+                "models": ["google/gemma-4-31b-it:free", "openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet"],
+                "api_key_configured": bool(getattr(settings, "OPENROUTER_API_KEY", "")),
+            },
+            "sarvam": {
+                "models": ["GLM-5.3 Flash", "sarvam-m", "sarvam-2b"],
+                "api_key_configured": bool(getattr(settings, "SARVAM_API_KEY", "")),
+            },
         },
     }

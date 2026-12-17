@@ -68,18 +68,15 @@ class DevSphereOrchestrator:
         """Run an agent with error handling. Captures exceptions into state."""
         try:
             result = await agent.run(dict(state))
+            for k in ("project_id", "user_id", "user_prompt", "model", "provider"):
+                result.pop(k, None)
             return {
-                **dict(state),
                 **result,
                 "current_step": agent_name,
-                "errors": [
-                    *state.get("errors", []),
-                ],
             }
         except Exception as exc:
             error_msg = f"[{agent_name}] {str(exc)}"
             return {
-                **dict(state),
                 "current_step": agent_name,
                 "errors": [
                     *state.get("errors", []),

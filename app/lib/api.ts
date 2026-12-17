@@ -9,7 +9,7 @@ import type { Project, ProjectFile, Version } from "@/types/project";
  * Base URL is read from NEXT_PUBLIC_API_URL (defaults to http://localhost:8787).
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8787";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 /**
  * Gets the current Clerk session token.
@@ -46,7 +46,7 @@ async function request(
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.error || `API error: ${response.status}`);
+    throw new Error(errorBody.detail || errorBody.error || `API error: ${response.status}`);
   }
 
   return response;
@@ -97,14 +97,26 @@ export async function del<T>(path: string): Promise<T> {
  * API methods scoped to projects.
  */
 export const projectsApi = {
-  list: () => get<{ projects: Project[] }>("/api/projects"),
-  create: (body: { name: string; model?: string }) =>
-    post<{ project: Project }>("/api/projects", body),
-  get: (id: string) => get<{ project: Project }>(`/api/projects/${id}`),
-  getFiles: (id: string, version: number) =>
-    get<{ files: ProjectFile[] }>(`/api/projects/${id}/versions/${version}`),
-  update: (id: string, body: { name?: string; model?: string }) =>
-    patch<{ project: Project }>(`/api/projects/${id}`, body),
+  list: async (): Promise<{ projects: Project[] }> => {
+    const data = await get<{ projects?: Project[] } | Project[]>("/api/projects");
+    return Array.isArray(data) ? { projects: data } : { projects: data.projects ?? [] };
+  },
+  create: async (body: { name: string; model?: string }): Promise<{ project: Project }> => {
+    const data = await post<{ project?: Project } | Project>("/api/projects", body);
+    return "project" in data && data.project ? { project: data.project } : { project: data as Project };
+  },
+  get: async (id: string): Promise<{ project: Project }> => {
+    const data = await get<{ project?: Project } | Project>(`/api/projects/${id}`);
+    return "project" in data && data.project ? { project: data.project } : { project: data as Project };
+  },
+  getFiles: async (id: string, _version?: number): Promise<{ files: ProjectFile[] }> => {
+    const data = await get<{ files?: ProjectFile[] } | ProjectFile[]>(`/api/files/${id}`);
+    return Array.isArray(data) ? { files: data } : { files: data.files ?? [] };
+  },
+  update: async (id: string, body: { name?: string; model?: string }): Promise<{ project: Project }> => {
+    const data = await patch<{ project?: Project } | Project>(`/api/projects/${id}`, body);
+    return "project" in data && data.project ? { project: data.project } : { project: data as Project };
+  },
   remove: (id: string) => del<{ ok: boolean }>(`/api/projects/${id}`),
 };
 
@@ -135,4 +147,61 @@ export const chatApi = {
     "/api/chat",
     body
   ),
+};
+
+/**
+ * API methods scoped to sandboxed code execution.
+ */
+export const executionApi = {
+  run: (body: { projectId: string; command: string; language?: string; timeout?: number }) =>
+    post<{ stdout: string; stderr: string; exitCode: number; durationMs?: number }>(
+      "/api/execute",
+      body
+    ),
+};
+
+/**
+ * API methods scoped to Git version control (commits, diffs, rollback).
+ */
+export const gitApi = {
+  history: (projectId: string) =>
+    get<{ commits: Array<{ hash: string; message: string; author: string; date: string }> }>(
+      `/api/git/${projectId}/history`
+    ),
+  diff: (projectId: string, fromRef: string, toRef = "HEAD") =>
+    get<{ diff: string }>(`/api/git/${projectId}/diff?from=${encodeURIComponent(fromRef)}&to=${encodeURIComponent(toRef)}`),
+  commit: (projectId: string, message: string) =>
+    post<{ hash: string; message: string }>(`/api/git/${projectId}/commit`, { message }),
+  rollback: (projectId: string, commitHash: string) =>
+    post<{ ok: boolean; hash: string }>(`/api/git/${projectId}/rollback`, { commitHash }),
+};
+
+/**
+ * API methods scoped to automated testing.
+ */
+export const testingApi = {
+  run: (projectId: string, framework = "pytest") =>
+    post<{ passed: number; failed: number; output: string; coverage?: number }>(
+      `/api/testing/${projectId}/run`,
+      { framework }
+    ),
+};
+
+/**
+ * API methods scoped to security scanning (Bandit, pip-audit).
+ */
+export const securityApi = {
+  scan: (projectId: string) =>
+    post<{
+      issues: Array<{ severity: string; title: string; file?: string; line?: number; description: string }>;
+      summary: { high: number; medium: number; low: number };
+    }>(`/api/security/${projectId}/scan`, {}),
+};
+
+/**
+ * API methods scoped to available LLM models.
+ */
+export const modelsApi = {
+  list: () =>
+    get<{ models: Array<{ id: string; name: string; provider: string }> }>("/api/models"),
 };

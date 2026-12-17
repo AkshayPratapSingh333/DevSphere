@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.config import settings
+from app.core.database import Base, engine
+from app.models import project as _project_models  # noqa: F401
 from app.api.routes import health, projects, files, versions, chat, models, generation, execution, git, testing, security
 
 app = FastAPI(
@@ -12,6 +14,12 @@ app = FastAPI(
     version=settings.APP_VERSION,
     debug=settings.DEBUG,
 )
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    """Ensure database tables exist on startup."""
+    Base.metadata.create_all(bind=engine)
 
 # ── CORS ────────────────────────────────────────────────────────────────
 app.add_middleware(

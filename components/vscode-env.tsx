@@ -420,56 +420,28 @@ function getLanguage(path: string) {
 function defineEditorTheme(monaco: Parameters<BeforeMount>[0]) {
   monaco.editor.defineTheme("devsphere-slate-dark", {
     base: "vs-dark",
-    inherit: false,
-    rules: [
-      { token: "", foreground: "E1E5E9" },
-      { token: "comment", foreground: "959DA5" },
-      { token: "keyword", foreground: "D8B66A" },
-      { token: "string", foreground: "C8CDD2" },
-      { token: "number", foreground: "D8B66A" },
-      { token: "type", foreground: "E1E5E9" },
-      { token: "delimiter", foreground: "B9C0C7" },
-    ],
+    inherit: true,
+    rules: [],
     colors: {
-      "editor.background": "#171C22",
-      "editor.foreground": "#E1E5E9",
-      "editorLineNumber.foreground": "#7D8791",
-      "editorLineNumber.activeForeground": "#D8B66A",
-      "editorCursor.foreground": "#D8B66A",
-      "editor.selectionBackground": "#BAC2CA44",
-      "editor.lineHighlightBackground": "#FFFFFF08",
-      "editorIndentGuide.background": "#FFFFFF12",
-      "editorIndentGuide.activeBackground": "#BAC2CA88",
-      "editorSuggestWidget.background": "#20262D",
-      "editorSuggestWidget.selectedBackground": "#BAC2CA33",
-      "editorWidget.border": "#59636D",
+      "editor.background": "#1E1E1E",
+      "editor.foreground": "#D4D4D4",
+      "editorLineNumber.foreground": "#858585",
+      "editorLineNumber.activeForeground": "#C6C6C6",
+      "editor.selectionBackground": "#264F78",
+      "editor.lineHighlightBackground": "#2A2D2E",
     },
   });
   monaco.editor.defineTheme("devsphere-slate-light", {
     base: "vs",
-    inherit: false,
-    rules: [
-      { token: "", foreground: "252B31" },
-      { token: "comment", foreground: "737C85" },
-      { token: "keyword", foreground: "80601D" },
-      { token: "string", foreground: "4B545C" },
-      { token: "number", foreground: "80601D" },
-      { token: "type", foreground: "252B31" },
-      { token: "delimiter", foreground: "59636D" },
-    ],
+    inherit: true,
+    rules: [],
     colors: {
-      "editor.background": "#F4F6F8",
-      "editor.foreground": "#252B31",
+      "editor.background": "#F5F6F8",
+      "editor.foreground": "#1F2328",
       "editorLineNumber.foreground": "#8C959E",
-      "editorLineNumber.activeForeground": "#80601D",
-      "editorCursor.foreground": "#80601D",
-      "editor.selectionBackground": "#C6A75A44",
-      "editor.lineHighlightBackground": "#252B3108",
-      "editorIndentGuide.background": "#252B3112",
-      "editorIndentGuide.activeBackground": "#68737D55",
-      "editorSuggestWidget.background": "#FFFFFF",
-      "editorSuggestWidget.selectedBackground": "#B8C0C833",
-      "editorWidget.border": "#C3CAD0",
+      "editorLineNumber.activeForeground": "#1F2328",
+      "editor.selectionBackground": "#ADD6FF",
+      "editor.lineHighlightBackground": "#EAECEF",
     },
   });
 }
@@ -572,7 +544,7 @@ export function VSCodeEnv({
   const [directoryHandle, setDirectoryHandle] = useState<FileSystemDirectoryHandle | null>(null);
   const [selectedPath, setSelectedPath] = useState(firstFilePath);
   const [selectedFolder, setSelectedFolder] = useState(initialFileFolder);
-  const [selectedModel, setSelectedModel] = useState<string>("gpt-4o-mini");
+  const [selectedModel, setSelectedModel] = useState<string>("openrouter:google/gemma-4-31b-it:free");
   const [chatConversations, setChatConversations] = useState<Record<string, Array<{role: string; content: string}>>>({});
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState(firstFilePath ? [firstFilePath] : []);
@@ -1004,7 +976,6 @@ export function VSCodeEnv({
         >
           {selectedPath || "No file open"}
         </div>
-        <ModelSelector value={selectedModel} onChange={setSelectedModel} className="hidden sm:block" />
         <div className="flex shrink-0 items-center gap-1">
           <input
             ref={directoryInputRef}
@@ -1288,7 +1259,12 @@ export function VSCodeEnv({
                     )}
                     {chatOpen && (
                       <div className={cn("flex min-w-0 flex-col overflow-hidden", terminalOpen && "w-1/2", !terminalOpen && "w-full")}>
-                        <ChatAssistant onClose={() => setChatOpen(false)} onMessage={handleChatSubmit} />
+                        <ChatAssistant
+                          onClose={() => setChatOpen(false)}
+                          onMessage={handleChatSubmit}
+                          selectedModel={selectedModel}
+                          onModelChange={setSelectedModel}
+                        />
                       </div>
                     )}
                   </div>

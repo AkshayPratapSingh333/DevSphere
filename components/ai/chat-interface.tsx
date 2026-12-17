@@ -12,6 +12,8 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ChatMessage } from "./chat-message";
+import { ModelSelector } from "@/components/dashboard/model-selector";
+import { DEFAULT_MODEL_ID } from "@/lib/models";
 
 type ChatTurn = {
   id: number;
@@ -25,6 +27,8 @@ interface ChatInterfaceProps {
   onClose?: () => void;
   initialMessages?: Array<{ role: "user" | "assistant"; content: string }>;
   className?: string;
+  selectedModel?: string;
+  onModelChange?: (modelId: string) => void;
 }
 
 const welcomeMessage =
@@ -35,12 +39,31 @@ export function ChatInterface({
   onClose,
   initialMessages,
   className,
+  selectedModel: controlledModel,
+  onModelChange,
 }: ChatInterfaceProps) {
   const nextMessageId = useRef(0);
   const chatRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [localModel, setLocalModel] = useState(DEFAULT_MODEL_ID);
+  const selectedModel = controlledModel ?? localModel;
+  const setSelectedModel = onModelChange ?? setLocalModel;
   const [messages, setMessages] = useState<ChatTurn[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("devsphere_chat_messages");
+        if (saved) {
+          const parsed = JSON.parse(saved) as ChatTurn[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            nextMessageId.current = parsed.length;
+            return parsed;
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
     const startingMessages = initialMessages ?? [
       { role: "assistant" as const, content: welcomeMessage },
     ];
@@ -50,6 +73,14 @@ export function ChatInterface({
       id: nextMessageId.current++,
     }));
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("devsphere_chat_messages", JSON.stringify(messages));
+    } catch {
+      // ignore storage errors
+    }
+  }, [messages]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [copyError, setCopyError] = useState("");
@@ -171,6 +202,7 @@ export function ChatInterface({
           >
             <Sparkles className="size-3.5" />
           </Button>
+          <ModelSelector value={selectedModel} onChange={setSelectedModel} />
           <Button
             type="button"
             variant="ghost"

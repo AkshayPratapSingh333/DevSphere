@@ -73,34 +73,42 @@ export function ProjectCard({ project, isSelected, onSelect, onRename, onDelete 
             />
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+        <div className="flex shrink-0 items-center gap-1.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
           <button
             onClick={(e) => { e.stopPropagation(); setRenameName(project.name); setRenameOpen(true); }}
-            className="p-1 text-muted-foreground hover:text-primary transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition-colors"
             aria-label="Rename project"
+            title="Rename project"
           >
             <span className="sr-only">Edit</span>
-            <span className="text-xs">✎</span>
+            <span className="text-base leading-none">✎</span>
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); handleDelete(); }}
-            className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted transition-colors"
             aria-label="Delete project"
+            title="Delete project"
           >
             <span className="sr-only">Delete</span>
-            <span className="text-xs">×</span>
+            <span className="text-base leading-none">×</span>
           </button>
         </div>
       </div>
 
       <div className="space-y-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-1">
-          <span className="font-mono">v{project.currentVersion}</span>
+          <span className="font-mono">
+            v{project.currentVersion ?? (project as unknown as { current_version?: number }).current_version ?? 0}
+          </span>
           <span>·</span>
-          <span>{new Date(project.updatedAt).toLocaleDateString()}</span>
-        </div>
-        <div className="flex items-center gap-1 font-mono">
-          <span>{project.model}</span>
+          <span>
+            {(() => {
+              const raw = project.updatedAt ?? (project as unknown as { updated_at?: string }).updated_at;
+              if (!raw) return "Just now";
+              const d = new Date(raw);
+              return Number.isNaN(d.getTime()) ? "Just now" : d.toLocaleDateString();
+            })()}
+          </span>
         </div>
       </div>
 

@@ -4,7 +4,22 @@ The state is a TypedDict that flows through the LangGraph state machine.
 Each agent reads from and writes to this shared state.
 """
 
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Annotated, Any, Dict, List, Optional, TypedDict
+
+
+def _last_value(left: Any, right: Any) -> Any:
+    return right if right is not None else left
+
+
+def _merge_dicts(left: Optional[Dict[str, Any]], right: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    merged = dict(left or {})
+    if right:
+        merged.update(right)
+    return merged
+
+
+def _merge_lists(left: Optional[List[Any]], right: Optional[List[Any]]) -> List[Any]:
+    return [*(left or []), *(right or [])]
 
 
 class AgentState(TypedDict, total=False):
@@ -22,11 +37,11 @@ class AgentState(TypedDict, total=False):
     architecture: Optional[str]  # Architecture Agent output
 
     # ── Generated Code ─────────────────────────────────────────────────
-    files: Dict[str, str]        # path -> content (all project files)
-    changed_files: List[str]     # paths modified in this generation
-    frontend_files: Dict[str, str]
-    backend_files: Dict[str, str]
-    database_files: Dict[str, str]
+    files: Annotated[Dict[str, str], _merge_dicts]        # path -> content (all project files)
+    changed_files: Annotated[List[str], _merge_lists]     # paths modified in this generation
+    frontend_files: Annotated[Dict[str, str], _merge_dicts]
+    backend_files: Annotated[Dict[str, str], _merge_dicts]
+    database_files: Annotated[Dict[str, str], _merge_dicts]
 
     # ── Version Control ────────────────────────────────────────────────
     version_number: int
@@ -48,11 +63,11 @@ class AgentState(TypedDict, total=False):
     deployment_url: Optional[str]
 
     # ── Control Flow ───────────────────────────────────────────────────
-    current_step: str            # current workflow step name
-    completed_steps: List[str]
-    errors: List[str]
-    agent_outputs: Dict[str, str]  # agent name -> output summary
-    messages: List[Dict[str, str]]  # conversation history
+    current_step: Annotated[str, _last_value]            # current workflow step name
+    completed_steps: Annotated[List[str], _merge_lists]
+    errors: Annotated[List[str], _merge_lists]
+    agent_outputs: Annotated[Dict[str, str], _merge_dicts]  # agent name -> output summary
+    messages: Annotated[List[Dict[str, str]], _merge_lists]  # conversation history
 
     # ── LLM Configuration ──────────────────────────────────────────────
     temperature: float
