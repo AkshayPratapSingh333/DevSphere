@@ -159,17 +159,28 @@ CLERK_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
+In `backend/`, copy `backend/.env.example` to `backend/.env` and configure your database, Redis, and LLM provider keys. When running FastAPI locally against `backend/docker-compose.yml`, PostgreSQL is exposed on port `5434` and Redis on port `6381`:
+```env
+DATABASE_URL=postgresql+psycopg2://devsphere:devsphere@localhost:5434/devsphere
+ASYNC_DATABASE_URL=postgresql+asyncpg://devsphere:devsphere@localhost:5434/devsphere
+REDIS_URL=redis://localhost:6381/0
+```
+
 ### 3. Start Backend Infrastructure (PostgreSQL + Redis + FastAPI)
+Start PostgreSQL and Redis with Docker, then run the FastAPI server locally:
 ```bash
 cd backend
-docker compose up -d
+docker compose up -d db redis
 python -m venv .venv
 .venv\Scripts\activate   # Windows
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
+> Alternatively, to run the backend inside Docker as well, use `db:5432` and `redis:6379` in `backend/.env` and run `docker compose up -d` (without running `uvicorn` locally).
+
 ### 4. Start Frontend (Next.js)
+In a separate terminal from the project root:
 ```bash
 npm install
 npm run dev
