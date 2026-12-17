@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>NextApp circular mark</title>
+<desc>Original circular AI application-builder symbol in green, red and blue.</desc>
+<defs>
+  <linearGradient id="rim" x1="70" y1="80" x2="440" y2="430" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#42E879"/><stop offset=".5" stop-color="#FF4B59"/><stop offset="1" stop-color="#348BFF"/>
+  </linearGradient>
+  <linearGradient id="green" x1="150" y1="125" x2="250" y2="270" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#9BFFAE"/><stop offset="1" stop-color="#20C96B"/>
+  </linearGradient>
+  <linearGradient id="red" x1="260" y1="125" x2="360" y2="270" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FF987A"/><stop offset="1" stop-color="#F13C56"/>
+  </linearGradient>
+  <linearGradient id="blue" x1="170" y1="275" x2="350" y2="390" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#68D8FF"/><stop offset="1" stop-color="#3478F6"/>
+  </linearGradient>
+  <radialGradient id="bg" cx="0" cy="0" r="1" gradientTransform="translate(256 110) rotate(90) scale(340)" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#202B3A"/><stop offset="1" stop-color="#080D16"/>
+  </radialGradient>
+</defs>
+<circle cx="256" cy="256" r="232" fill="#070A10"/>
+<circle cx="256" cy="256" r="224" stroke="url(#rim)" stroke-width="12"/>
+<circle cx="256" cy="256" r="207" fill="url(#bg)"/>
+<!-- Three interlocking forms suggest creation, transformation and launch. -->
+<path d="M151 185c0-31.5 25.5-57 57-57s57 25.5 57 57v91h-49v-91a8 8 0 0 0-16 0v91h-49v-91Z" fill="url(#green)"/>
+<path d="M247 185c0-31.5 25.5-57 57-57s57 25.5 57 57v91h-49v-91a8 8 0 0 0-16 0v91h-49v-91Z" fill="url(#red)"/>
+<path d="M151 276h210v34c0 41.4-33.6 75-75 75h-60c-41.4 0-75-33.6-75-75v-34Z" fill="url(#blue)"/>
+<!-- Fine dark seams keep the geometry crisp at app-icon size. -->
+<path d="M200 258h16v18h-16zm96 0h16v18h-16zM216 276h80v18h-80z" fill="#111A29"/>
+<!-- Central spark represents an idea turning into a working app. -->
+<path d="m256 211 13 36 36 13-36 13-13 36-13-36-36-13 36-13 13-36Z" fill="#F7FBFF"/>
+<circle cx="256" cy="260" r="7" fill="#152033"/>
+</svg>

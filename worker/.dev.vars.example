@@ -1,0 +1,10 @@
+# Copy this file to .dev.vars and add only the provider keys you use locally.
+# Never commit .dev.vars or real API credentials.
+
+# ANTHROPIC_API_KEY=
+# OPENAI_API_KEY=
+# GOOGLE_AI_API_KEY=
+# DEEPSEEK_API_KEY=
+
+# Only needed when testing the Clerk webhook locally.
+# CLERK_WEBHOOK_SECRET=

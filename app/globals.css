@@ -1,0 +1,439 @@
+/**
+ * app/globals.css
+ *
+ * Global styles and theme configuration for DevSphere.
+ * Uses Tailwind CSS v4 with shadcn/ui's CSS variable system.
+ *
+ * Design System — black-slate surfaces, shining silver, and restrained gold.
+ *
+ * Used by: every page and component in the app
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --glass-blur: 20px;
+  --glass-saturate: 170%;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --font-heading: var(--font-sans);
+}
+
+/** Silver surfaces with slate typography and a subtle gold secondary accent. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.975 0.003 250);
+  --foreground: oklch(0.22 0.008 250);
+  --card: oklch(0.995 0.002 250);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.58 0.015 250);
+  --primary-foreground: oklch(0.99 0.002 250);
+  --secondary: oklch(0.92 0.004 250);
+  --secondary-foreground: oklch(0.28 0.008 250);
+  --muted: oklch(0.94 0.003 250);
+  --muted-foreground: oklch(0.46 0.008 250);
+  --accent: oklch(0.89 0.01 250);
+  --accent-foreground: oklch(0.22 0.008 250);
+  --destructive: oklch(0.56 0.09 72);
+  --destructive-foreground: oklch(0.99 0.002 250);
+  --border: oklch(0.84 0.005 250);
+  --input: oklch(0.84 0.005 250);
+  --ring: oklch(0.58 0.015 250);
+  --chart-1: oklch(0.58 0.015 250);
+  --chart-2: oklch(0.42 0.01 250);
+  --chart-3: oklch(0.72 0.008 250);
+  --chart-4: oklch(0.3 0.01 250);
+  --chart-5: oklch(0.76 0.08 82);
+  --glass-bg-prominent: rgba(255, 255, 255, 0.88);
+  --glass-bg-frosted: rgba(246, 248, 250, 0.82);
+  --glass-bg-subtle: rgba(246, 248, 250, 0.62);
+  --glass-bg-ghost: rgba(28, 35, 42, 0.035);
+  --glass-rim: rgba(28, 35, 42, 0.1);
+  --glass-rim-active: rgba(28, 35, 42, 0.2);
+  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 12px 32px -8px rgba(28, 35, 42, 0.1), 0 4px 12px -2px rgba(28, 35, 42, 0.05);
+  --sidebar: oklch(0.95 0.003 250);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --scrollbar-thumb: rgba(55, 62, 70, 0.28);
+  --silver-gradient: linear-gradient(135deg, #f8f9fa 0%, #d1d5da 45%, #a4abb3 100%);
+}
+
+/** Black-slate surfaces, polished silver controls, and gold status details. */
+.dark {
+  --background: oklch(0.145 0.012 250);
+  --foreground: oklch(0.92 0.008 250);
+  --card: oklch(0.19 0.012 250);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.82 0.01 250);
+  --primary-foreground: oklch(0.16 0.012 250);
+  --secondary: oklch(0.24 0.012 250);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.24 0.012 250);
+  --muted-foreground: oklch(0.72 0.01 250);
+  --accent: oklch(0.3 0.014 250);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.68 0.1 82);
+  --destructive-foreground: oklch(0.16 0.012 250);
+  --border: oklch(0.34 0.012 250);
+  --input: oklch(0.31 0.012 250);
+  --ring: oklch(0.82 0.01 250);
+  --chart-1: oklch(0.82 0.01 250);
+  --chart-2: oklch(0.68 0.01 250);
+  --chart-3: oklch(0.5 0.01 250);
+  --chart-4: oklch(0.9 0.006 250);
+  --chart-5: oklch(0.72 0.08 82);
+  --glass-bg-prominent: rgba(30, 36, 43, 0.94);
+  --glass-bg-frosted: rgba(25, 31, 38, 0.86);
+  --glass-bg-subtle: rgba(23, 29, 36, 0.72);
+  --glass-bg-ghost: rgba(232, 236, 240, 0.05);
+  --glass-rim: rgba(218, 224, 230, 0.16);
+  --glass-rim-active: rgba(232, 236, 240, 0.34);
+  --glass-highlight: inset 0 1px 0 0 rgba(232, 236, 240, 0.2);
+  --glass-shadow: 0 16px 40px -10px rgba(3, 5, 7, 0.52), 0 4px 16px -2px rgba(3, 5, 7, 0.34);
+  --sidebar: oklch(0.17 0.012 250);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --scrollbar-thumb: rgba(220, 226, 232, 0.28);
+  --silver-gradient: linear-gradient(135deg, #f5f7f9 0%, #cbd1d7 45%, #969fa9 100%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+}
+
+.silver-shine {
+  background-image: var(--silver-gradient);
+  background-size: 180% 100%;
+  background-position: 0 50%;
+  border-color: rgba(255, 255, 255, 0.6);
+  transition: background-position 350ms ease, filter 180ms ease, box-shadow 180ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 3px 10px rgba(15, 20, 25, 0.18);
+}
+.silver-shine:hover {
+  background-position: 100% 50%;
+  filter: brightness(1.045);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 5px 16px rgba(15, 20, 25, 0.22);
+}
+
+/*
+ * Transition timing custom properties.
+ * Used for consistent animation durations across the app.
+ */
+:root {
+  --transition-fast: 120ms;
+  --transition-normal: 220ms;
+  --transition-slow: 350ms;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Liquid & Frosted Glass Optical Classes (alexburlis/glassyui & open-glass-ui style)
+ */
+.glass-prominent {
+  background: var(--glass-bg-prominent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  transition: all var(--transition-normal) var(--ease-spring);
+}
+.glass-prominent:hover {
+  border-color: var(--glass-rim-active);
+  box-shadow: var(--glass-highlight), 0 20px 48px -12px rgba(5, 7, 9, 0.48);
+}
+
+.glass-frosted {
+  background: var(--glass-bg-frosted);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-highlight), 0 8px 24px -4px rgba(5, 7, 9, 0.3);
+  transition: all var(--transition-normal) var(--ease-spring);
+}
+.glass-frosted:hover {
+  background: var(--glass-bg-prominent);
+  border-color: var(--glass-rim-active);
+}
+
+.glass-subtle {
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-highlight);
+  transition: all var(--transition-fast) var(--ease-spring);
+}
+
+.glass-ghost {
+  background: var(--glass-bg-ghost);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid transparent;
+  transition: all var(--transition-fast) var(--ease-spring);
+}
+.glass-ghost:hover {
+  background: var(--glass-bg-subtle);
+  border-color: var(--glass-rim);
+}
+
+.glass-control {
+  background: var(--glass-bg-ghost);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-highlight), 0 2px 6px rgba(5, 7, 9, 0.12);
+  transition: all var(--transition-fast) var(--ease-spring);
+}
+.glass-control:hover {
+  background: var(--glass-bg-subtle);
+  border-color: var(--glass-rim-active);
+  box-shadow: var(--glass-highlight), 0 4px 12px rgba(5, 7, 9, 0.18);
+}
+.glass-control:active {
+  transform: scale(0.985);
+  background: var(--glass-bg-ghost);
+}
+
+.glass-pill {
+  background: var(--glass-bg-prominent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+/*
+ * Smooth page content fade-in animation.
+ * Applied to main content areas for a polished feel on navigation.
+ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in var(--transition-normal) ease-out;
+}
+
+/**
+ * Shimmer animation for the AI "Thinking" state.
+ * Slides a translucent gradient across the element.
+ */
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/**
+ * Dot pulse animation for the "Thinking..." indicator.
+ * Each dot fades in and out with a staggered delay.
+ */
+@keyframes dotPulse {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/*
+ * Sandpack full-stretch override.
+ * Forces all Sandpack internal containers to fill 100% width and height
+ * so the preview iframe fills the entire panel. Uses descendant selectors
+ * (not direct-child >) because Sandpack may add intermediate wrapper divs.
+ */
+.sandpack-stretch {
+  height: 100% !important;
+  width: 100% !important;
+}
+.sandpack-stretch .sp-wrapper {
+  height: 100% !important;
+  width: 100% !important;
+}
+.sandpack-stretch .sp-layout {
+  height: 100% !important;
+  width: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+.sandpack-stretch .sp-preview {
+  height: 100% !important;
+  width: 100% !important;
+}
+.sandpack-stretch .sp-preview-iframe {
+  height: 100% !important;
+  width: 100% !important;
+}
+.sandpack-stretch .sp-preview-container {
+  height: 100% !important;
+  width: 100% !important;
+}
+.sandpack-stretch .sp-stack {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+/*
+ * Resize handle between editor panels.
+ * A thin visible line with a wider invisible hit target via padding.
+ * Uses pointer capture for reliable dragging over iframes.
+ */
+.panel-resize-handle {
+  width: 8px;
+  flex: 0 0 8px;
+  cursor: col-resize;
+  position: relative;
+  background: transparent;
+  touch-action: none;
+}
+.panel-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  background: var(--border);
+  transition:
+    width 150ms ease-in-out,
+    background 150ms ease-in-out;
+}
+.panel-resize-handle:hover::after,
+.panel-resize-handle--active::after {
+  width: 2px;
+  background: var(--ring);
+}
+
+.panel-row-resize-handle {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 8px;
+  cursor: row-resize;
+  touch-action: none;
+}
+.panel-row-resize-handle::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--border);
+  transition: height 150ms ease-in-out, background 150ms ease-in-out;
+}
+.panel-row-resize-handle:hover::after,
+.panel-row-resize-handle--active::after {
+  height: 2px;
+  background: var(--ring);
+}
+
+/*
+ * Dark-themed scrollbar styling — applied globally.
+ * Uses both webkit pseudo-elements (Chrome/Safari/Edge) and
+ * standard scrollbar-color (Firefox). The !important ensures these
+ * override any Tailwind layer or browser defaults.
+ */
+* {
+  scrollbar-color: var(--scrollbar-thumb) transparent !important;
+  scrollbar-width: thin !important;
+}
+*::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
+}
+*::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb) !important;
+  border-radius: 9999px !important;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--primary) !important;
+}
